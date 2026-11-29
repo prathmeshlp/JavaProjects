@@ -26,7 +26,10 @@ public class Company {
 		department.deptId = 401;
 		department.deptName = "IT";
 		System.out.println(department);
-		department.addEmployee();
+		Employee[] empArray = department.addEmployee();
+		for (Employee employee : empArray) {
+			System.out.println(employee.emp_id + "" + employee.name + "" + employee.salary);
+		}
 		department.addAllEmployees();
 
 	}

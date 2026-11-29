@@ -6,6 +6,5 @@ public class AllStudent {
 	Student rohan = new Student();
 	Student gayatri = new Student();
 	Student laxmi = new Student();
-	
-	
+
 }

@@ -32,7 +32,6 @@ public class SBIImple implements RBI {
 		System.out.println("Enter your email");
 		String emailId = scanner.next();
 		account.setEmail(emailId);
-		System.out.println("Enter your contact Number");
 		long contactNumber = Validation.getContactNumber();
 		account.setContact(contactNumber);
 		System.out.println("Enter openeing amount");
