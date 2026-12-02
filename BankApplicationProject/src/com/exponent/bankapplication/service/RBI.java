@@ -13,4 +13,5 @@ public interface RBI {
 	public void depositMoney();
 
 	public void updateAccountDetails();
+
 }

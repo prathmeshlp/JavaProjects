@@ -1,10 +1,14 @@
+
 package com.exponent.bankapplication.util;
+
+import java.util.Random;
 
 public class Util {
 
-	public static long getAccountNumber() {
-		long accNumber = (long) (Math.random() * Math.pow(10, 11));
-		return accNumber;
-	}
+	private static final Random random = new Random();
 
+	public static long getAccountNumber() {
+
+		return 10000000000L + random.nextLong(90000000000L);
+	}
 }

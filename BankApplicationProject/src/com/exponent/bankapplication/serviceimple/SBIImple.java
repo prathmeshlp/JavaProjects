@@ -1,225 +1,300 @@
+
 package com.exponent.bankapplication.serviceimple;
 
 import java.util.Scanner;
 
 import com.exponent.bankapplication.model.Account;
+import com.exponent.bankapplication.model.Constant;
 import com.exponent.bankapplication.service.RBI;
 import com.exponent.bankapplication.util.Util;
 import com.exponent.bankapplication.validation.Validation;
 
 public class SBIImple implements RBI {
 
-	boolean isAccountCreated = false;
-	Account account = new Account();
-	Scanner scanner = new Scanner(System.in);
+	private boolean isAccountCreated = false;
+
+	private Scanner scanner = new Scanner(System.in);
+
+	private Account[] arrayOfAccounts = new Account[Constant.MAXSIZE];
+
+	private int count = 0;
+
+	private Account findAccount(long accountNumber) {
+
+		for (int i = 0; i < count; i++) {
+			if (arrayOfAccounts[i].getAccountNumber() == accountNumber) {
+				return arrayOfAccounts[i];
+			}
+		}
+
+		return null;
+	}
+
+	private Account selectAccount() {
+
+		if (!isAccountCreated) {
+			System.out.println("No account exists. Please create an account.");
+			return null;
+		}
+
+		while (true) {
+
+			System.out.println("Enter Account Number:");
+
+			String input = scanner.nextLine().trim();
+
+			if (!input.matches("[0-9]{11}")) {
+				System.out.println("Invalid account number.");
+				continue;
+			}
+
+			long accountNumber = Long.parseLong(input);
+
+			Account account = findAccount(accountNumber);
+
+			if (account != null) {
+				return account;
+			}
+
+			System.out.println("Account not found. Please try again.");
+		}
+	}
 
 	@Override
 	public void createAccount() {
-//		System.out.println("Enter your acc number:");
-//		long accNumber = scanner.nextLong();
-		long accNumber = Util.getAccountNumber();
-		account.setAccountNumber(accNumber);
 
-		System.out.println("Enter your name");
-		String name = scanner.next();
-		account.setName(name);
-		System.out.println("Enter your Addhar Card Number");
-		String adharNumber = scanner.next();
-		account.setAdharCardNumber(adharNumber);
-		System.out.println("Enter your Pan Card Number");
-		String panNumber = scanner.next();
-		account.setPanCardNumber(panNumber);
-		System.out.println("Enter your email");
-		String emailId = scanner.next();
-		account.setEmail(emailId);
-		long contactNumber = Validation.getContactNumber();
-		account.setContact(contactNumber);
-		System.out.println("Enter openeing amount");
-		account.setAccountbalance(scanner.nextDouble());
+		if (count >= Constant.MAXSIZE) {
+			System.out.println("Cannot create more than " + Constant.MAXSIZE + " accounts.");
+			return;
+		}
+
+		Account account = new Account();
+
+		long accountNumber;
+
+		do {
+			accountNumber = Util.getAccountNumber();
+		} while (findAccount(accountNumber) != null);
+
+		account.setAccountNumber(accountNumber);
+
+		System.out.println("Account Number: " + accountNumber);
+
+		account.setName(Validation.getName());
+
+		account.setAdharCardNumber(Validation.getAadharNumber());
+
+		account.setPanCardNumber(Validation.getPanNumber());
+
+		account.setContact(Validation.getContactNumber());
+
+		account.setEmail(Validation.getEmail());
+
+		double openingBalance;
+
+		while (true) {
+
+			openingBalance = Validation.getAmount("Enter opening balance (Minimum Rs.500):");
+
+			if (openingBalance >= 500) {
+				break;
+			}
+
+			System.out.println("Minimum opening balance is Rs.500.");
+		}
+
+		account.setAccountBalance(openingBalance);
+
+		arrayOfAccounts[count] = account;
+
+		count++;
+
 		isAccountCreated = true;
-		System.out.println("Account Created Successfully");
 
+		System.out.println("Account Created Successfully!");
 	}
 
 	@Override
 	public void showAccountDetails() {
 
-		if (isAccountCreated) {
-//			if (account.getAccountNumber() == 0) {
-//				System.out.println("No account has been created yet.");
-//				return;
-//			}
-//
-//			System.out.println("Enter your account number:");
-//			long accNo = scanner.nextLong();
+		if (!isAccountCreated) {
+			System.out.println("No account found.");
+			return;
+		}
 
-//			if (accNo != account.getAccountNumber()) {
-//				System.out.println("Account does not exist.");
-//				return;
-//			}
+		System.out.println("\n========== SBI ACCOUNT DETAILS ==========");
 
-			System.out.println("\n==============================================");
-			System.out.println("           SBI BANK - ACCOUNT DETAILS");
-			System.out.println("==============================================");
+		for (int i = 0; i < count; i++) {
+
+			Account account = arrayOfAccounts[i];
+
+			System.out.println("------------------------------------------");
 
 			System.out.println("Account Number : " + account.getAccountNumber());
-			System.out.println("Account Holder : " + account.getName());
-			System.out.println("Aadhaar        : " + account.getAdharCardNumber());
-			System.out.println("PAN            : " + account.getPanCardNumber());
+
+			System.out.println("Name           : " + account.getName());
+
+			// Mask Aadhaar number for privacy
+			String aadhaar = account.getAdharCardNumber();
+
+			System.out.println("Aadhaar Number : " + "XXXX-XXXX-" + aadhaar.substring(8));
+
+			System.out.println("PAN Number     : " + account.getPanCardNumber());
+
 			System.out.println("Contact        : " + account.getContact());
+
 			System.out.println("Email          : " + account.getEmail());
 
-			System.out.println("----------------------------------------------");
+			System.out.println("Balance        : Rs." + account.getAccountBalance());
 
-			System.out.println("Balance        :" + account.getAccountbalance());
-
-			System.out.println("==============================================");
-		} else {
-			System.out.println("Account is not created,please create one");
-//			createAccount();
-
+			System.out.println("------------------------------------------");
 		}
 	}
 
 	@Override
 	public void showAccountBalance() {
-		if (isAccountCreated) {
-//			System.out.println("Enter your account Number");
-//			long accNo = scanner.nextLong();
-//			if (accNo == account.getAccountNumber()) {
-			System.out.println(account.getAccountbalance());
-//			} else {
-//				System.out.println("Account doesnt exist");
-//			}
-		} else {
-			System.out.println("Account is not created,please create one");
-//			createAccount();
+
+		Account account = selectAccount();
+
+		if (account == null) {
+			return;
 		}
+
+		System.out.println("Account Balance: Rs." + account.getAccountBalance());
 	}
 
 	@Override
 	public void withdrawMoney() {
 
-		if (isAccountCreated) {
-			System.out.println("Enter withdraw amount:");
-			double amount = scanner.nextDouble();
+		Account account = selectAccount();
 
-			double balance = account.getAccountbalance();
-
-			if (amount <= 0) {
-				System.out.println("Withdrawal amount must be greater than 0");
-				return;
-			}
-
-			if (amount < 500) {
-				System.out.println("Minimum withdrawal amount is 500");
-				return;
-			}
-
-			if (amount > balance) {
-				System.out.println("Insufficient balance");
-				return;
-			}
-
-			account.setAccountbalance(balance - amount);
-
-			System.out.println("Money withdrawn successfully");
-			System.out.println("Remaining balance: " + account.getAccountbalance());
-		} else {
-			System.out.println("Account is not created,please create one");
-//			createAccount();
+		if (account == null) {
+			return;
 		}
+
+		double amount = Validation.getAmount("Enter withdrawal amount (Minimum Rs.500):");
+
+		if (amount < 500) {
+			System.out.println("Minimum withdrawal amount is Rs.500.");
+			return;
+		}
+
+		double balance = account.getAccountBalance();
+
+		if (amount > balance) {
+			System.out.println("Insufficient balance.");
+			return;
+		}
+
+		account.setAccountBalance(balance - amount);
+
+		System.out.println("Withdrawal Successful!");
+
+		System.out.println("Remaining Balance: Rs." + account.getAccountBalance());
 	}
 
 	@Override
 	public void depositMoney() {
 
-		if (isAccountCreated) {
-			System.out.println("Enter amount to be deposited:");
-			double depositAmount = scanner.nextDouble();
+		Account account = selectAccount();
 
-			if (depositAmount <= 0) {
-				System.out.println("Deposit amount must be greater than 0");
-				return;
-			}
-
-			double balance = account.getAccountbalance();
-
-			account.setAccountbalance(balance + depositAmount);
-
-			System.out.println("Amount deposited successfully");
-			System.out.println("Updated balance: " + account.getAccountbalance());
-		} else {
-			System.out.println("Account is not created,please create one");
-//			createAccount();
+		if (account == null) {
+			return;
 		}
+
+		double amount = Validation.getAmount("Enter deposit amount:");
+
+		double balance = account.getAccountBalance();
+
+		if (amount > Double.MAX_VALUE - balance) {
+			System.out.println("Deposit amount exceeds allowed balance.");
+			return;
+		}
+
+		account.setAccountBalance(balance + amount);
+
+		System.out.println("Amount Deposited Successfully!");
+
+		System.out.println("Updated Balance: Rs." + account.getAccountBalance());
 	}
 
 	@Override
 	public void updateAccountDetails() {
 
-		if (isAccountCreated) {
-			Boolean flag = true;
-			while (flag) {
+		Account account = selectAccount();
 
-				System.out.println("Enter your choice to update the details");
-				System.out.println("1:Name");
-				System.out.println("2:Email");
-				System.out.println("3:Contact Number");
-				System.out.println("4:Exit");
-				int choice = scanner.nextInt();
-				switch (choice) {
-				case 1:
-					System.out.println("Enter you new name:");
-					String oldName = scanner.next();
-					String userName = account.getName();
-					if (oldName.length() == 0) {
-						System.out.println("Name should not be empty");
-					} else if (oldName.equals(userName)) {
-						System.out.println("New Name is matches with old name");
-					}
-					account.setName(oldName);
-					System.out.println("Name updated successfully");
-					break;
-				case 2:
-					System.out.println("Enter you new email:");
-					String newEmail = scanner.next();
-					String oldEmail = account.getEmail();
-					if (newEmail.length() == 0) {
-						System.out.println("Email should not be empty");
-					} else if (newEmail == oldEmail) {
-						System.out.println("New Email is matches with old name");
-					}
-					account.setEmail(newEmail);
-					System.out.println("Email updated successfully");
-					break;
-				case 3:
-					System.out.println("Enter you new contact Number");
-					long newContactNumber = scanner.nextLong();
-					long oldContactNumber = account.getContact();
-					// if (newContactNumber == 0) {
-					// System.out.println("Email should not be empty");
-					// } else
-					if (newContactNumber == oldContactNumber) {
-						System.out.println("New Contact Number is matches with old Number");
-					}
-					account.setContact(newContactNumber);
-					System.out.println("Contact Number updated successfully");
-					break;
-				case 4:
-					flag = false;
-					break;
-				default:
-					System.out.println("You have entered wrong input please try again letter");
-					flag = false;
-				}
-
-			}
-		} else {
-			System.out.println("Account is not created,Please create one");
-//			createAccount();
+		if (account == null) {
+			return;
 		}
 
-	}
+		boolean flag = true;
 
+		while (flag) {
+
+			System.out.println("\n===== UPDATE ACCOUNT DETAILS =====");
+
+			System.out.println("1. Update Name");
+			System.out.println("2. Update Email");
+			System.out.println("3. Update Contact Number");
+			System.out.println("4. Exit");
+
+			int choice = Validation.getInteger("Enter your choice:");
+
+			switch (choice) {
+
+			case 1:
+
+				String newName = Validation.getName();
+
+				if (newName.equalsIgnoreCase(account.getName())) {
+					System.out.println("New name matches existing name.");
+				} else {
+					account.setName(newName);
+					System.out.println("Name Updated Successfully!");
+				}
+
+				break;
+
+			case 2:
+
+				String newEmail = Validation.getEmail();
+
+				if (newEmail.equalsIgnoreCase(account.getEmail())) {
+					System.out.println("Email matches existing email.");
+				} else {
+					account.setEmail(newEmail);
+					System.out.println("Email Updated Successfully!");
+				}
+
+				break;
+
+			case 3:
+
+				long newContact = Validation.getContactNumber();
+
+				if (newContact == account.getContact()) {
+					System.out.println("Contact number is unchanged.");
+				} else {
+					account.setContact(newContact);
+					System.out.println("Contact Updated Successfully!");
+				}
+
+				break;
+
+//			
+
+			case 4:
+
+				flag = false;
+
+				System.out.println("Update menu closed.");
+
+				break;
+
+			default:
+
+				System.out.println("Invalid choice. Please select 1-4.");
+			}
+		}
+	}
 }

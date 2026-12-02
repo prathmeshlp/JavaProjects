@@ -28,6 +28,7 @@ public class ParkingLot implements Parking {
 			}
 			System.out.println("Enter your Name:");
 			String ownerName = sc.next();
+			Validation.validateOwnerName(ownerName);
 			vehicle.setOwnerName(ownerName);
 			System.out.println("Enter vehicle type:");
 			String vehicleType = sc.next();

@@ -8,7 +8,7 @@ public class Account {
 	private String panCardNumber;
 	private long contact;
 	private String email;
-	private double accountbalance;
+	private double accountBalance;
 
 	public long getAccountNumber() {
 		return accountNumber;
@@ -50,12 +50,12 @@ public class Account {
 		this.email = email;
 	}
 
-	public double getAccountbalance() {
-		return accountbalance;
+	public double getAccountBalance() {
+		return accountBalance;
 	}
 
-	public void setAccountbalance(double accountbalance) {
-		this.accountbalance = accountbalance;
+	public void setAccountBalance(double accountBalance) {
+		this.accountBalance = accountBalance;
 	}
 
 	public String getPanCardNumber() {
@@ -70,7 +70,7 @@ public class Account {
 	public String toString() {
 
 		return "Account [accountNumber=" + accountNumber + ", name=" + name + ", adharCardNumber=" + adharCardNumber
-				+ ", contact=" + contact + ", email=" + email + ", accountbalance=" + accountbalance + "]";
+				+ ", contact=" + contact + ", email=" + email + ", accountbalance=" + accountBalance + "]";
 	}
 
 }
