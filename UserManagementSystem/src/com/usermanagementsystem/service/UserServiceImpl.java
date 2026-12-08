@@ -3,6 +3,9 @@ package com.usermanagementsystem.service;
 import java.util.Scanner;
 import java.util.UUID;
 
+import com.usermanagementsystem.exceptionhandling.InvalidMenuChoiceException;
+import com.usermanagementsystem.exceptionhandling.UserNotFoundException;
+import com.usermanagementsystem.exceptionhandling.UserStorageFullException;
 import com.usermanagementsystem.model.User;
 import com.usermanagementsystem.util.Constant;
 import com.usermanagementsystem.util.Validators;
@@ -148,8 +151,7 @@ public class UserServiceImpl implements UserService {
 	public void createUser() {
 
 		if (count == Constant.MAX_USERS) {
-			System.out.println("Storage full, cannot add more users");
-			return;
+			throw new UserStorageFullException("Maximum user limit reached. Cannot create more users.");
 		}
 
 		String uid = generateUID();
@@ -181,6 +183,7 @@ public class UserServiceImpl implements UserService {
 		if (count == 0) {
 			System.out.println("No users found");
 			return;
+
 		}
 
 		System.out.println("\n===== USER LIST =====");
@@ -198,6 +201,7 @@ public class UserServiceImpl implements UserService {
 		if (count == 0) {
 			System.out.println("No users found");
 			return;
+
 		}
 		System.out.println("Enter users UUID for update  ");
 		String uid = sc.next();
@@ -205,22 +209,45 @@ public class UserServiceImpl implements UserService {
 		int index = findUserIndex(uid);
 
 		if (index == -1) {
-			System.out.println("User not found.");
-			return;
+			throw new UserNotFoundException("User with UID " + uid + " does not exist.");
 		}
 
 		User user = users[index];
+		Boolean flag = true;
+		while (flag) {
+			System.out.println("Enter what field you want to update?");
+			System.out.println("1.Name");
+			System.out.println("2.Address");
+			System.out.println("3.Mobile number");
+			System.out.println("4.Email");
+			System.out.println("5.Exit.");
+			int choice = Integer.parseInt(sc.nextLine());
+			switch (choice) {
+			case 1:
+				user.setUname(readName());
+				System.out.println("Name updated successfully.");
+				break;
+			case 2:
+				user.setAddress(readAddress());
+				System.out.println("Address updated successfully.");
+				break;
+			case 3:
+				user.setMobileno(readMobile());
+				System.out.println("Mobile updated successfully.");
+				break;
+			case 4:
+				user.setEmail(readEmail());
+				System.out.println("Email updated successfully.");
+				break;
+			case 5:
+				System.out.println("Exiting...");
+				flag = false;
+				break;
+			default:
+				throw new InvalidMenuChoiceException("Invalid update option. Choose between 1 and 5.");
+			}
+		}
 
-		System.out.println("Enter new details for UID: " + uid);
-
-		user.setUname(readName());
-		user.setAddress(readAddress());
-		user.setMobileno(readMobile());
-//		user.setAddharcard(readAadhaar());
-//		user.setPancard(readPAN());
-		user.setEmail(readEmail());
-
-		System.out.println("User updated successfully.");
 	}
 
 	// DELETE USER
@@ -238,8 +265,7 @@ public class UserServiceImpl implements UserService {
 		int index = findUserIndex(uid);
 
 		if (index == -1) {
-			System.out.println("User not found.");
-			return;
+			throw new UserNotFoundException("User with UID " + uid + " does not exist.");
 		}
 
 		// Shift remaining users to the left
