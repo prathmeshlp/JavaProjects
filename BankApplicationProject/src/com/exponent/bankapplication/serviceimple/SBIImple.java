@@ -1,6 +1,13 @@
 
 package com.exponent.bankapplication.serviceimple;
 
+import java.io.EOFException;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.util.Scanner;
 
 import com.exponent.bankapplication.model.Account;
@@ -18,6 +25,10 @@ public class SBIImple implements RBI {
 	private Account[] arrayOfAccounts = new Account[Constant.MAXSIZE];
 
 	private int count = 0;
+
+	public SBIImple() {
+		readAccountsFromFile();
+	}
 
 	private Account findAccount(long accountNumber) {
 
@@ -57,6 +68,36 @@ public class SBIImple implements RBI {
 			}
 
 			System.out.println("Account not found. Please try again.");
+		}
+	}
+
+	private static void createFile(Account acc) {
+
+		try {
+			File file = new File("Accounts_Info.txt");
+
+			FileOutputStream fos = new FileOutputStream(file, true);
+			ObjectOutputStream oos;
+
+			if (file.length() == 0) {
+				oos = new ObjectOutputStream(fos);
+			} else {
+				oos = new ObjectOutputStream(fos) {
+					@Override
+					protected void writeStreamHeader() throws IOException {
+						reset();
+					}
+				};
+			}
+
+			oos.writeObject(acc);
+			oos.close();
+
+			System.out.println("Account successfully added in file....");
+
+		} catch (Exception e) {
+			System.out.println("File Exception Catch Block");
+			e.printStackTrace();
 		}
 	}
 
@@ -106,12 +147,52 @@ public class SBIImple implements RBI {
 		account.setAccountBalance(openingBalance);
 
 		arrayOfAccounts[count] = account;
-
+		createFile(account);
 		count++;
 
 		isAccountCreated = true;
 
 		System.out.println("Account Created Successfully!");
+	}
+
+	private void readAccountsFromFile() {
+
+		File file = new File("Accounts_Info.txt");
+
+		if (!file.exists() || file.length() == 0) {
+			System.out.println("No saved accounts found.");
+			return;
+		}
+
+		try (FileInputStream fis = new FileInputStream(file); ObjectInputStream ois = new ObjectInputStream(fis)) {
+
+			while (true) {
+
+				Account account = (Account) ois.readObject();
+
+				// Avoid duplicate account numbers
+				if (findAccount(account.getAccountNumber()) == null) {
+
+					if (count >= Constant.MAXSIZE) {
+						System.out.println("Maximum account capacity reached.");
+						break;
+					}
+
+					arrayOfAccounts[count] = account;
+					count++;
+				}
+			}
+
+		} catch (EOFException e) {
+			// End of file reached normally
+			System.out.println("Accounts loaded successfully.");
+
+		} catch (Exception e) {
+			System.out.println("Error reading account file.");
+			e.printStackTrace();
+		}
+
+		isAccountCreated = count > 0;
 	}
 
 	@Override

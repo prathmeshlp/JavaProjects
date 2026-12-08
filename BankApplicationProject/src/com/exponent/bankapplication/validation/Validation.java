@@ -82,6 +82,15 @@ public class Validation {
 			if (input.matches("[0-9]+(\\.[0-9]{1,2})?")) {
 				double amount = Double.parseDouble(input);
 
+//				Accepted amount
+//				123
+//				0
+//				5
+//				12.3
+//				12.34
+//				999.99
+//				1000.5
+
 				if (Double.isFinite(amount) && amount > 0) {
 					return amount;
 				}

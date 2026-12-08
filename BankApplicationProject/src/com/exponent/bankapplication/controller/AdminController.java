@@ -30,9 +30,14 @@ public class AdminController {
 			System.out.println("  7. Exit");
 			System.out.println("========================================");
 			System.out.println("Enter your choice in between 1 to 7");
-			int ch = sc.nextInt();
+			int choice = 0;
+			try {
+				choice = sc.nextInt();
+			} catch (Exception e) {
+				e.printStackTrace();
+			}
 			sc.nextLine();
-			switch (ch) {
+			switch (choice) {
 			case 1:
 				rbi.createAccount();
 				break;
