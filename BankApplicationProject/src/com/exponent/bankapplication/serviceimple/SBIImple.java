@@ -10,6 +10,13 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.util.Scanner;
 
+import com.exponent.bankapplication.exceptionhandling.AccountLimitExceededException;
+import com.exponent.bankapplication.exceptionhandling.AccountNotFoundException;
+import com.exponent.bankapplication.exceptionhandling.AccountPersistenceException;
+import com.exponent.bankapplication.exceptionhandling.DuplicateAccountException;
+import com.exponent.bankapplication.exceptionhandling.InsufficientBalanceException;
+import com.exponent.bankapplication.exceptionhandling.InvalidAmountException;
+import com.exponent.bankapplication.exceptionhandling.InvalidMenuChoiceException;
 import com.exponent.bankapplication.model.Account;
 import com.exponent.bankapplication.model.Constant;
 import com.exponent.bankapplication.service.RBI;
@@ -18,17 +25,17 @@ import com.exponent.bankapplication.validation.Validation;
 
 public class SBIImple implements RBI {
 
-	private boolean isAccountCreated = false;
+	public SBIImple(Scanner scanner) {
+		this.scanner = scanner;
+		Validation.setScanner(scanner);
+		readAccountsFromFile();
+	}
 
 	private Scanner scanner = new Scanner(System.in);
 
 	private Account[] arrayOfAccounts = new Account[Constant.MAXSIZE];
 
 	private int count = 0;
-
-	public SBIImple() {
-		readAccountsFromFile();
-	}
 
 	private Account findAccount(long accountNumber) {
 
@@ -43,61 +50,42 @@ public class SBIImple implements RBI {
 
 	private Account selectAccount() {
 
-		if (!isAccountCreated) {
-			System.out.println("No account exists. Please create an account.");
-			return null;
+		if (count == 0) {
+			throw new AccountNotFoundException("No accounts exist. Please create an account first.");
 		}
 
-		while (true) {
+		System.out.println("Enter Account Number:");
 
-			System.out.println("Enter Account Number:");
+		String input = scanner.nextLine().trim();
 
-			String input = scanner.nextLine().trim();
-
-			if (!input.matches("[0-9]{11}")) {
-				System.out.println("Invalid account number.");
-				continue;
-			}
-
-			long accountNumber = Long.parseLong(input);
-
-			Account account = findAccount(accountNumber);
-
-			if (account != null) {
-				return account;
-			}
-
-			System.out.println("Account not found. Please try again.");
+		if (!input.matches("[0-9]{11}")) {
+			throw new AccountNotFoundException("Invalid account number. Enter 11 digits.");
 		}
+
+		long accountNumber = Long.parseLong(input);
+
+		Account account = findAccount(accountNumber);
+
+		if (account == null) {
+			throw new AccountNotFoundException("Account number " + accountNumber + " not found.");
+		}
+
+		return account;
 	}
 
-	private static void createFile(Account acc) {
+	private void saveAccountsToFile() {
 
-		try {
-			File file = new File("Accounts_Info.txt");
+		File file = new File("Accounts_Info.txt");
 
-			FileOutputStream fos = new FileOutputStream(file, true);
-			ObjectOutputStream oos;
+		try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(file))) {
 
-			if (file.length() == 0) {
-				oos = new ObjectOutputStream(fos);
-			} else {
-				oos = new ObjectOutputStream(fos) {
-					@Override
-					protected void writeStreamHeader() throws IOException {
-						reset();
-					}
-				};
+			for (int i = 0; i < count; i++) {
+				oos.writeObject(arrayOfAccounts[i]);
 			}
 
-			oos.writeObject(acc);
-			oos.close();
+		} catch (IOException e) {
 
-			System.out.println("Account successfully added in file....");
-
-		} catch (Exception e) {
-			System.out.println("File Exception Catch Block");
-			e.printStackTrace();
+			throw new AccountPersistenceException("Unable to save account information.", e);
 		}
 	}
 
@@ -105,8 +93,7 @@ public class SBIImple implements RBI {
 	public void createAccount() {
 
 		if (count >= Constant.MAXSIZE) {
-			System.out.println("Cannot create more than " + Constant.MAXSIZE + " accounts.");
-			return;
+			throw new AccountLimitExceededException("Maximum " + Constant.MAXSIZE + " accounts allowed.");
 		}
 
 		Account account = new Account();
@@ -117,6 +104,9 @@ public class SBIImple implements RBI {
 			accountNumber = Util.getAccountNumber();
 		} while (findAccount(accountNumber) != null);
 
+		if (findAccount(accountNumber) != null) {
+			throw new DuplicateAccountException("Account number already exists.");
+		}
 		account.setAccountNumber(accountNumber);
 
 		System.out.println("Account Number: " + accountNumber);
@@ -147,10 +137,8 @@ public class SBIImple implements RBI {
 		account.setAccountBalance(openingBalance);
 
 		arrayOfAccounts[count] = account;
-		createFile(account);
-		count++;
 
-		isAccountCreated = true;
+		count++;
 
 		System.out.println("Account Created Successfully!");
 	}
@@ -164,41 +152,35 @@ public class SBIImple implements RBI {
 			return;
 		}
 
-		try (FileInputStream fis = new FileInputStream(file); ObjectInputStream ois = new ObjectInputStream(fis)) {
+		try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
 
 			while (true) {
 
 				Account account = (Account) ois.readObject();
 
-				// Avoid duplicate account numbers
-				if (findAccount(account.getAccountNumber()) == null) {
-
-					if (count >= Constant.MAXSIZE) {
-						System.out.println("Maximum account capacity reached.");
-						break;
-					}
-
-					arrayOfAccounts[count] = account;
-					count++;
+				if (findAccount(account.getAccountNumber()) != null) {
+					continue;
 				}
+
+				if (count >= Constant.MAXSIZE) {
+					System.out.println("Maximum account capacity reached.");
+					break;
+				}
+
+				arrayOfAccounts[count++] = account;
 			}
 
 		} catch (EOFException e) {
-			// End of file reached normally
-			System.out.println("Accounts loaded successfully.");
+			e.getMessage();
+		} catch (IOException | ClassNotFoundException e) {
 
-		} catch (Exception e) {
-			System.out.println("Error reading account file.");
-			e.printStackTrace();
+			throw new AccountPersistenceException("Unable to read saved account information.", e);
 		}
-
-		isAccountCreated = count > 0;
 	}
 
-	@Override
 	public void showAccountDetails() {
 
-		if (!isAccountCreated) {
+		if (count == 0) {
 			System.out.println("No account found.");
 			return;
 		}
@@ -209,24 +191,27 @@ public class SBIImple implements RBI {
 
 			Account account = arrayOfAccounts[i];
 
+			if (account == null) {
+				continue;
+			}
+
 			System.out.println("------------------------------------------");
-
 			System.out.println("Account Number : " + account.getAccountNumber());
-
 			System.out.println("Name           : " + account.getName());
 
-			// Mask Aadhaar number for privacy
+			// Mask Aadhaar number safely
 			String aadhaar = account.getAdharCardNumber();
 
-			System.out.println("Aadhaar Number : " + "XXXX-XXXX-" + aadhaar.substring(8));
+			if (aadhaar != null && aadhaar.length() == 12) {
+				System.out.println("Aadhaar Number : XXXX-XXXX-" + aadhaar.substring(8));
+			} else {
+				System.out.println("Aadhaar Number : Invalid / Not Available");
+			}
 
 			System.out.println("PAN Number     : " + account.getPanCardNumber());
-
 			System.out.println("Contact        : " + account.getContact());
-
 			System.out.println("Email          : " + account.getEmail());
-
-			System.out.println("Balance        : Rs." + account.getAccountBalance());
+			System.out.println("Balance        : Rs. " + account.getAccountBalance());
 
 			System.out.println("------------------------------------------");
 		}
@@ -249,28 +234,23 @@ public class SBIImple implements RBI {
 
 		Account account = selectAccount();
 
-		if (account == null) {
-			return;
-		}
-
 		double amount = Validation.getAmount("Enter withdrawal amount (Minimum Rs.500):");
 
 		if (amount < 500) {
-			System.out.println("Minimum withdrawal amount is Rs.500.");
-			return;
+			throw new InvalidAmountException("Minimum withdrawal amount is Rs.500.");
 		}
 
 		double balance = account.getAccountBalance();
 
 		if (amount > balance) {
-			System.out.println("Insufficient balance.");
-			return;
+			throw new InsufficientBalanceException("Insufficient balance for this withdrawal.");
 		}
 
 		account.setAccountBalance(balance - amount);
 
-		System.out.println("Withdrawal Successful!");
+		saveAccountsToFile();
 
+		System.out.println("Withdrawal Successful!");
 		System.out.println("Remaining Balance: Rs." + account.getAccountBalance());
 	}
 
@@ -279,23 +259,19 @@ public class SBIImple implements RBI {
 
 		Account account = selectAccount();
 
-		if (account == null) {
-			return;
-		}
-
 		double amount = Validation.getAmount("Enter deposit amount:");
 
 		double balance = account.getAccountBalance();
 
 		if (amount > Double.MAX_VALUE - balance) {
-			System.out.println("Deposit amount exceeds allowed balance.");
-			return;
+			throw new InvalidAmountException("Deposit exceeds maximum permitted balance.");
 		}
 
 		account.setAccountBalance(balance + amount);
 
-		System.out.println("Amount Deposited Successfully!");
+		saveAccountsToFile();
 
+		System.out.println("Amount Deposited Successfully!");
 		System.out.println("Updated Balance: Rs." + account.getAccountBalance());
 	}
 
@@ -331,6 +307,7 @@ public class SBIImple implements RBI {
 					System.out.println("New name matches existing name.");
 				} else {
 					account.setName(newName);
+					saveAccountsToFile();
 					System.out.println("Name Updated Successfully!");
 				}
 
@@ -344,6 +321,7 @@ public class SBIImple implements RBI {
 					System.out.println("Email matches existing email.");
 				} else {
 					account.setEmail(newEmail);
+					saveAccountsToFile();
 					System.out.println("Email Updated Successfully!");
 				}
 
@@ -357,24 +335,20 @@ public class SBIImple implements RBI {
 					System.out.println("Contact number is unchanged.");
 				} else {
 					account.setContact(newContact);
+					saveAccountsToFile();
 					System.out.println("Contact Updated Successfully!");
 				}
 
 				break;
 
-//			
-
 			case 4:
 
 				flag = false;
-
 				System.out.println("Update menu closed.");
-
 				break;
 
 			default:
-
-				System.out.println("Invalid choice. Please select 1-4.");
+				throw new InvalidMenuChoiceException("Choose a valid update option between 1 and 4.");
 			}
 		}
 	}

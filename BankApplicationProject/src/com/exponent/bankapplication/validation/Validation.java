@@ -5,8 +5,11 @@ import java.util.Scanner;
 import java.util.regex.Pattern;
 
 public class Validation {
+	private static Scanner sc;
 
-	static Scanner sc = new Scanner(System.in);
+	public static void setScanner(Scanner scanner) {
+		sc = scanner;
+	}
 
 	public static String getName() {
 		while (true) {
@@ -74,29 +77,27 @@ public class Validation {
 	}
 
 	public static double getAmount(String message) {
+
 		while (true) {
+
 			System.out.println(message);
 
 			String input = sc.nextLine().trim();
 
-			if (input.matches("[0-9]+(\\.[0-9]{1,2})?")) {
-				double amount = Double.parseDouble(input);
+			try {
 
-//				Accepted amount
-//				123
-//				0
-//				5
-//				12.3
-//				12.34
-//				999.99
-//				1000.5
+				double amount = Double.parseDouble(input);
 
 				if (Double.isFinite(amount) && amount > 0) {
 					return amount;
 				}
+
+			} catch (NumberFormatException e) {
+				e.getMessage();
+
 			}
 
-			System.out.println("Invalid amount. Enter a positive amount.");
+			System.out.println("Invalid amount. Enter a positive valid amount.");
 		}
 	}
 
